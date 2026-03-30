@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>VoiceVault — Admin Command Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+:root {
+    --bg-main: #0a0e1a;
+    --bg-surface: rgba(15, 23, 42, 0.85);
+    --bg-card: rgba(30, 41, 59, 0.6);
+    --bg-hover: rgba(30, 41, 59, 0.9);
+    --accent-1: #38bdf8;
+    --accent-2: #818cf8;
+    --accent-3: #a78bfa;
+    --green: #10b981;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --grey: #64748b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: rgba(255, 255, 255, 0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex; flex-direction: column;
+}
+
+/* ── COLLEGE HEADER ── */
+.college-header {
+    width: 100%; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12); position: relative; z-index: 200;
+    flex-wrap: wrap; gap: 12px; border-bottom: 3px solid #ea580c;
+}
+.college-brand { display: flex; align-items: center; gap: 14px; }
+.college-logo { display: flex; align-items: center; }
+.college-logo-icon {
+    width: 52px; height: 52px; border-radius: 12px; position: relative;
+    background: linear-gradient(145deg, #1e293b, #334155);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; font-weight: 900; color: white; font-family: 'Inter', sans-serif;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3); overflow: hidden;
+}
+.college-logo-icon::before {
+    content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 6px;
+    background: linear-gradient(180deg, #ea580c, #f59e0b);
+}
+.college-logo-icon::after {
+    content: ''; position: absolute; left: 7px; top: 50%; width: 8px; height: 8px;
+    border-radius: 50%; background: #f59e0b; transform: translateY(-50%);
+}
+.college-name-group { display: flex; flex-direction: column; }
+.college-main-name {
+    font-size: 22px; font-weight: 900; color: #1e293b; margin: 0; letter-spacing: 1.5px;
+    font-family: 'Inter', sans-serif; line-height: 1;
+}
+.college-main-name .r-orange { color: #ea580c; }
+.college-dept-name {
+    font-size: 11px; font-weight: 700; color: #0284c7; letter-spacing: 3px;
+    text-transform: uppercase; margin-top: 2px; padding: 2px 0;
+    border-bottom: 2px solid #0284c7; display: inline-block;
+}
+.college-address { font-size: 9px; color: #64748b; margin-top: 4px; font-weight: 500; }
+.college-autonomous { font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 4px; text-transform: uppercase; margin-top: 2px; }
+.college-accreditations { text-align: right; max-width: 360px; }
+.college-accreditations .acc-line { font-size: 10px; color: #475569; font-weight: 500; line-height: 1.7; }
+.college-accreditations .acc-highlight { color: #ea580c; font-weight: 800; }
+.acc-title { font-size: 10px; font-weight: 800; color: #1e293b; letter-spacing: 1px; text-transform: uppercase; }
+.acc-badges { display: flex; gap: 5px; justify-content: flex-end; margin-top: 5px; flex-wrap: wrap; }
+.naac-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: linear-gradient(135deg, #059669, #10b981); color: white;
+    padding: 3px 10px; border-radius: 5px; font-size: 10px; font-weight: 800;
+    box-shadow: 0 2px 6px rgba(5,150,105,0.3);
+}
+.nba-badge {
+    display: inline-flex; align-items: center;
+    background: linear-gradient(135deg, #0284c7, #0369a1); color: white;
+    padding: 3px 10px; border-radius: 5px; font-size: 10px; font-weight: 800;
+    box-shadow: 0 2px 6px rgba(2,132,199,0.3);
+}
+.iso-badge {
+    display: inline-flex; align-items: center;
+    background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white;
+    padding: 3px 10px; border-radius: 5px; font-size: 10px; font-weight: 800;
+    box-shadow: 0 2px 6px rgba(124,58,237,0.3);
+}
+
+/* ── GOLD FOOTER ── */
+.gold-footer {
+    width: 100%; padding: 12px 20px; text-align: center;
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: white; font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+    box-shadow: 0 -2px 10px rgba(217,119,6,0.3); z-index: 200;
+}
+
+/* ── ANIMATED BACKGROUND ── */
+.bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+        linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridScroll 20s linear infinite;
+}
+@keyframes gridScroll { to { background-position: 60px 60px; } }
+
+.bg-glow-1, .bg-glow-2, .bg-glow-3 {
+    position: fixed; border-radius: 50%; filter: blur(120px); z-index: 0; pointer-events: none;
+}
+.bg-glow-1 { width: 600px; height: 600px; background: rgba(56, 189, 248, 0.06); top: -200px; right: -100px; animation: float1 15s ease-in-out infinite; }
+.bg-glow-2 { width: 500px; height: 500px; background: rgba(129, 140, 248, 0.05); bottom: -100px; left: -200px; animation: float2 18s ease-in-out infinite; }
+.bg-glow-3 { width: 400px; height: 400px; background: rgba(167, 139, 250, 0.04); top: 50%; left: 50%; transform: translate(-50%, -50%); animation: float3 12s ease-in-out infinite; }
+@keyframes float1 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-40px, 30px); } }
+@keyframes float2 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(50px, -30px); } }
+@keyframes float3 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.2); } }
+
+/* ── SPLASH ── */
+.splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #0a0e1a;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+.splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-logo { font-size: 64px; margin-bottom: 20px; animation: splashPulse 1.5s ease-in-out infinite; }
+@keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.splash-title {
+    font-size: 32px; font-weight: 800; letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.splash-bar { width: 200px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-top: 30px; overflow: hidden; }
+.splash-bar-fill { width: 0%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); animation: splashLoad 2s ease forwards; }
+@keyframes splashLoad { to { width: 100%; } }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── LOGIN ── */
+.login-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(10, 14, 26, 0.95);
+    backdrop-filter: blur(20px);
+    display: flex; justify-content: center; align-items: center;
+    transition: opacity 0.5s ease;
+}
+.login-overlay.hidden { opacity: 0; pointer-events: none; }
+.login-box {
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 50px; width: 100%; max-width: 440px;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+    animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.login-box .icon { font-size: 48px; text-align: center; display: block; margin-bottom: 16px; }
+.login-box h2 {
+    text-align: center; font-size: 28px; font-weight: 800; margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.login-box .subtitle { text-align: center; color: var(--text-secondary); font-size: 14px; margin-bottom: 32px; }
+.login-box label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.login-box input { width: 100%; padding: 14px 16px; margin-bottom: 20px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; color: var(--text-primary); font-family: inherit; font-size: 15px; }
+.login-box input:focus { outline: none; border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1); }
+.login-box input::placeholder { color: rgba(255,255,255,0.2); }
+.login-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: white; font-size: 15px; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; transition: all 0.3s ease; }
+.login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(56, 189, 248, 0.3); }
+.login-error { color: var(--red); text-align: center; font-size: 13px; margin-top: 12px; min-height: 20px; }
+
+/* ── TOASTS ── */
+.toast-container { position: fixed; top: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; }
+.toast { padding: 14px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; animation: toastIn 0.4s ease forwards; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 30px rgba(0,0,0,0.3); min-width: 280px; display: flex; align-items: center; gap: 10px; }
+.toast.success { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+.toast.error { background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+.toast.info { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.3); }
+.toast.warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+.toast.out { animation: toastOut 0.4s ease forwards; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(60px); } }
+
+/* ── CONFIRM MODAL ── */
+.modal-overlay { position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+.modal-overlay.visible { opacity: 1; visibility: visible; }
+.modal-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; padding: 36px; max-width: 420px; width: 90%; text-align: center; animation: scaleIn 0.3s ease; }
+.modal-box .modal-icon { font-size: 48px; margin-bottom: 16px; }
+.modal-box h3 { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+.modal-box p { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 12px; justify-content: center; }
+.modal-actions button { padding: 10px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s ease; width: auto; }
+.modal-confirm { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: white; }
+.modal-cancel { background: rgba(255,255,255,0.08); color: var(--text-secondary); border: 1px solid var(--border) !important; }
+
+/* ── LAYOUT ── */
+.app-container { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+    width: 260px; min-height: 100vh; padding: 24px 16px;
+    background: var(--bg-surface); border-right: 1px solid var(--border);
+    backdrop-filter: blur(20px); display: flex; flex-direction: column;
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 50;
+    transition: transform 0.3s ease;
+}
+.sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 32px; }
+.sidebar-brand .logo { font-size: 32px; }
+.sidebar-brand .name { font-size: 18px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.sidebar-brand .tag { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+
+.nav-section { margin-bottom: 24px; }
+.nav-section-title { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; padding: 0 12px; margin-bottom: 8px; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: var(--text-secondary); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; margin-bottom: 4px; border: none; background: none; width: 100%; text-align: left; box-shadow: none; letter-spacing: normal; }
+.nav-item:hover { background: var(--bg-card); color: var(--text-primary); transform: none; box-shadow: none; }
+.nav-item.active { background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(129, 140, 248, 0.1)); color: var(--accent-1); border: 1px solid rgba(56, 189, 248, 0.15); transform: none; box-shadow: none; }
+.nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
+.nav-item .badge { margin-left: auto; background: var(--red); color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+
+/* ── EVIDENCE IN ADMIN ── */
+.evidence-strip { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.evidence-strip img { width: 80px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); cursor: pointer; transition: all 0.2s ease; }
+.evidence-strip img:hover { border-color: #38bdf8; transform: scale(1.08); box-shadow: 0 4px 16px rgba(56,189,248,0.3); }
+.evidence-label { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; background: rgba(56,189,248,0.15); color: #7dd3fc; margin-left: 6px; }
+.evidence-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.evidence-lightbox.visible { display: flex; }
+.evidence-lightbox img { max-width: 90%; max-height: 85vh; border-radius: 12px; box-shadow: 0 0 60px rgba(0,0,0,0.5); }
+.evidence-lightbox .close-lb { position: absolute; top: 20px; right: 24px; font-size: 32px; color: white; cursor: pointer; background: rgba(255,255,255,0.1); width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; }
+
+.sidebar-footer { margin-top: auto; padding: 16px; border-top: 1px solid var(--border); }
+.logout-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 12px; background: rgba(239, 68, 68, 0.05); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; box-shadow: none; }
+.logout-btn:hover { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); transform: none; box-shadow: none; }
+
+/* ── MAIN ── */
+.main-content { margin-left: 260px; flex: 1; padding: 24px 32px; min-height: 100vh; }
+
+/* ── TOPBAR ── */
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.topbar h1 { font-size: 24px; font-weight: 800; }
+.topbar h1 span { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.topbar-time { font-size: 13px; color: var(--text-muted); }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.refresh-btn { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2); color: var(--accent-1); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; width: auto; }
+.refresh-btn:hover { background: rgba(56, 189, 248, 0.2); transform: translateY(-1px); }
+.refresh-btn.spinning .r-icon { animation: spin 0.8s linear; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── STATS ── */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px; backdrop-filter: blur(10px); position: relative; overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.2); }
+.stat-card .stat-icon { font-size: 28px; margin-bottom: 10px; }
+.stat-card .stat-number { font-size: 32px; font-weight: 800; margin-bottom: 4px; }
+.stat-card .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.stat-card .stat-glow { position: absolute; width: 100px; height: 100px; border-radius: 50%; filter: blur(40px); opacity: 0.15; top: -20px; right: -20px; }
+.stat-card:nth-child(1) .stat-glow { background: var(--yellow); }
+.stat-card:nth-child(1) .stat-number { color: var(--yellow); }
+.stat-card:nth-child(2) .stat-glow { background: var(--green); }
+.stat-card:nth-child(2) .stat-number { color: var(--green); }
+.stat-card:nth-child(3) .stat-glow { background: var(--red); }
+.stat-card:nth-child(3) .stat-number { color: var(--red); }
+.stat-card:nth-child(4) .stat-glow { background: var(--accent-1); }
+.stat-card:nth-child(4) .stat-number { color: var(--accent-1); }
+
+/* ── FILTERS ── */
+.filter-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+.filter-bar select, .filter-bar input { padding: 10px 14px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); font-family: inherit; font-size: 13px; }
+.filter-bar select:focus, .filter-bar input:focus { outline: none; border-color: var(--accent-1); }
+.filter-bar input { min-width: 220px; }
+.filter-bar input::placeholder { color: var(--text-muted); }
+.filter-bar option { background: #1e293b; }
+
+/* ── REPORT ROWS ── */
+.reports-container { display: flex; flex-direction: column; gap: 12px; }
+.section-label { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; margin-top: 16px; }
+.section-label .count { background: rgba(255,255,255,0.08); padding: 3px 10px; border-radius: 8px; font-size: 12px; color: var(--text-muted); }
+
+.report-row {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 24px;
+    transition: all 0.25s ease; animation: slideIn 0.4s ease forwards;
+    display: flex; flex-direction: column; gap: 12px;
+}
+.report-row:hover { background: var(--bg-hover); border-color: rgba(255,255,255,0.1); }
+@keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.row-top { display: flex; align-items: flex-start; gap: 16px; }
+.row-icon { font-size: 24px; min-width: 32px; text-align: center; padding-top: 2px; }
+.row-info { flex: 1; }
+.row-id { font-size: 12px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px; }
+.row-message { font-size: 14px; color: var(--text-primary); font-weight: 500; line-height: 1.5; }
+.row-time { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.row-tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.tag { display: inline-block; padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.tag-complaint { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+.tag-suggestion { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+.tag-appreciation { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+.tag-minor { background: rgba(100, 116, 139, 0.2); color: #94a3b8; }
+.tag-moderate { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.tag-high { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+.status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.pill-pending { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.pill-accepted { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+.pill-rejected { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+.pill-solved { background: rgba(167, 139, 250, 0.15); color: #c4b5fd; }
+.pill-thanks { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+.pill-ignored { background: rgba(100, 116, 139, 0.15); color: #94a3b8; }
+.pill-trust_lost { background: rgba(127, 29, 29, 0.2); color: #fca5a5; }
+
+/* ── ACTION BUTTONS ── */
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border); }
+
+.action-btn { padding: 8px 16px; border-radius: 8px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 5px; letter-spacing: 0.3px; width: auto; }
+.action-btn:hover { transform: translateY(-1px); }
+.action-btn.active-status { box-shadow: 0 0 0 2px white; }
+
+.btn-accept { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+.btn-accept:hover { background: rgba(16, 185, 129, 0.35); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
+.btn-accept.active-status { background: rgba(16, 185, 129, 0.4); border-color: #34d399; }
+
+.btn-reject { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+.btn-reject:hover { background: rgba(239, 68, 68, 0.35); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2); }
+.btn-reject.active-status { background: rgba(239, 68, 68, 0.4); border-color: #f87171; }
+
+.btn-solve { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.3); }
+.btn-solve:hover { background: rgba(167, 139, 250, 0.35); box-shadow: 0 4px 12px rgba(167, 139, 250, 0.2); }
+.btn-solve.active-status { background: rgba(167, 139, 250, 0.4); border-color: #c4b5fd; }
+
+.btn-done { background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(129, 140, 248, 0.3)); color: white; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 13px; padding: 10px 20px; }
+.btn-done:hover { background: linear-gradient(135deg, rgba(56, 189, 248, 0.5), rgba(129, 140, 248, 0.5)); box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3); }
+
+.btn-done:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+.status-hint { font-size: 11px; color: var(--text-muted); font-style: italic; margin-left: auto; display: flex; align-items: center; }
+
+/* ── PAGES ── */
+.page-section { display: none; }
+.page-section.active { display: block; animation: pageFade 0.3s ease; }
+@keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── STUDENTS ── */
+.students-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.student-chip { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: center; transition: all 0.2s ease; }
+.student-chip:hover { background: var(--bg-hover); border-color: rgba(56, 189, 248, 0.2); }
+.student-chip .chip-status { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.student-chip .chip-status.has-pass { color: var(--green); }
+
+/* ── COMPLETED ── */
+.completed-row { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; margin-bottom: 10px; animation: slideIn 0.4s ease forwards; flex-wrap: wrap; }
+
+/* ── EMPTY ── */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state .empty-text { font-size: 16px; font-weight: 500; }
+
+/* ── HAMBURGER ── */
+.hamburger { display: none; position: fixed; top: 16px; left: 16px; z-index: 100; width: 40px; height: 40px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border); cursor: pointer; justify-content: center; align-items: center; font-size: 20px; color: var(--text-primary); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .hamburger { display: flex; }
+    .main-content { margin-left: 0; padding: 24px 16px; padding-top: 60px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .filter-bar { flex-direction: column; }
+    .filter-bar input { min-width: 100%; }
+    
+    .college-header { flex-direction: column; align-items: flex-start; gap: 16px; padding: 16px 20px; }
+    .college-accreditations { text-align: left; max-width: 100%; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 12px; width: 100%; }
+    .acc-badges { justify-content: flex-start; }
+}
+@media (max-width: 480px) {
+    .college-logo-icon { width: 45px; height: 45px; font-size: 24px; }
+    .college-main-name { font-size: 18px; }
+    .college-dept-name { font-size: 10px; }
+    .college-address { font-size: 8px; }
+    .naac-badge, .nba-badge, .iso-badge { font-size: 9px; padding: 3px 8px; }
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- BG -->
+<div class="bg-grid"></div>
+<div class="bg-glow-1"></div>
+<div class="bg-glow-2"></div>
+<div class="bg-glow-3"></div>
+
+<!-- SPLASH -->
+<div class="splash" id="splash">
+    <div class="splash-logo">🛡️</div>
+    <div class="splash-title">VOICEVAULT ADMIN</div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal-box">
+        <div class="modal-icon" id="modalIcon">⚠️</div>
+        <h3 id="modalTitle">Confirm Action</h3>
+        <p id="modalMsg">Are you sure?</p>
+        <div class="modal-actions">
+            <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+            <button class="modal-confirm" id="modalConfirmBtn">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- COLLEGE HEADER -->
+<header class="college-header">
+    <div class="college-brand">
+        <div class="college-logo">
+            <div class="college-logo-icon">R</div>
+        </div>
+        <div class="college-name-group">
+            <div class="college-main-name"><span class="r-orange">R</span>AMACHANDRA</div>
+            <div class="college-dept-name">College of Engineering</div>
+            <div class="college-autonomous">A U T O N O M O U S</div>
+            <div class="college-address">NH-16 Bypass Road, Vatluru (V), Eluru - 534007, Eluru Dt., A.P.</div>
+        </div>
+    </div>
+    <div class="college-accreditations">
+        <div class="acc-line">Approved by <span class="acc-highlight">AICTE</span>, New Delhi</div>
+        <div class="acc-line">Permanently Affiliated to <span class="acc-highlight">JNTUK</span></div>
+        <div class="acc-line">Recognized by <span class="acc-highlight">UGC 2(f) & 12(B)</span></div>
+        <div class="acc-title">Accreditations</div>
+        <div class="acc-badges">
+            <span class="naac-badge">⭐ NAAC A+</span>
+            <span class="nba-badge">NBA (EEE, CIVIL, MECH, ECE & CSE)</span>
+            <span class="iso-badge">ISO 9001:2015</span>
+        </div>
+    </div>
+</header>
+
+<!-- LOGIN -->
+<div class="login-overlay" id="loginOverlay">
+    <div class="login-box">
+        <span class="icon">🛡️</span>
+        <h2>Admin Access</h2>
+        <p class="subtitle">VoiceVault Command Center</p>
+        <label>Authorization Code</label>
+        <input id="adminPass" type="password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter') adminLogin()">
+        <button class="login-btn" onclick="adminLogin()">🔓 Access Dashboard</button>
+        <p class="login-error" id="loginErr"></p>
+    </div>
+</div>
+
+<!-- HAMBURGER -->
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
+
+<!-- APP -->
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <span class="logo">🛡️</span>
+            <div>
+                <div class="name">VoiceVault</div>
+                <div class="tag">Admin Panel</div>
+            </div>
+        </div>
+        <div class="nav-section">
+            <div class="nav-section-title">Dashboard</div>
+            <button class="nav-item active" onclick="switchPage('dashboard', this)">
+                <span class="icon">📊</span> Overview
+                <span class="badge" id="navPendingBadge">0</span>
+            </button>
+        </div>
+        <div class="nav-section">
+            <div class="nav-section-title">Management</div>
+            <button class="nav-item" onclick="switchPage('reports', this)">
+                <span class="icon">📝</span> Active Reports
+            </button>
+            <button class="nav-item" onclick="switchPage('completed', this)">
+                <span class="icon">✅</span> Completed
+            </button>
+            <button class="nav-item" onclick="switchPage('students', this)">
+                <span class="icon">🎓</span> Students
+            </button>
+        </div>
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="adminLogout()">
+                <span>🚪</span> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div>
+                <h1>📊 <span>Command Center</span></h1>
+                <div class="topbar-time" id="liveTime"></div>
+            </div>
+            <div class="topbar-right">
+                <button class="refresh-btn" onclick="refreshAll()">
+                    <span class="r-icon">🔄</span> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="page-section active" id="page-dashboard">
+            <div class="stats-row">
+                <div class="stat-card"><div class="stat-glow"></div><div class="stat-icon">⏳</div><div class="stat-number" id="statPending">0</div><div class="stat-label">Pending</div></div>
+                <div class="stat-card"><div class="stat-glow"></div><div class="stat-icon">✅</div><div class="stat-number" id="statCompleted">0</div><div class="stat-label">Completed</div></div>
+                <div class="stat-card"><div class="stat-glow"></div><div class="stat-icon">🔄</div><div class="stat-number" id="statInProgress">0</div><div class="stat-label">In Progress</div></div>
+                <div class="stat-card"><div class="stat-glow"></div><div class="stat-icon">📦</div><div class="stat-number" id="statTotal">0</div><div class="stat-label">Total</div></div>
+            </div>
+            <div class="section-label">⚡ Pending Reports <span class="count" id="pendingCount">0</span></div>
+            <div class="reports-container" id="dashPendingReports"></div>
+        </div>
+
+        <!-- ACTIVE REPORTS -->
+        <div class="page-section" id="page-reports">
+            <div class="section-label">📝 All Active Reports</div>
+            <div class="filter-bar">
+                <select id="filterType" onchange="loadActiveReports()">
+                    <option value="">All Types</option>
+                    <option value="Complaint">Complaint</option>
+                    <option value="Suggestion">Suggestion</option>
+                    <option value="Appreciation">Appreciation</option>
+                </select>
+                <select id="filterSeverity" onchange="loadActiveReports()">
+                    <option value="">All Severity</option>
+                    <option value="Minor">Minor</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="High">High</option>
+                </select>
+                <select id="filterStatus" onchange="loadActiveReports()">
+                    <option value="">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="solved">Solved</option>
+                    <option value="thanks">Thanks</option>
+                </select>
+                <input type="text" id="searchBox" placeholder="🔍 Search by student ID or message..." oninput="loadActiveReports()">
+            </div>
+            <div class="reports-container" id="allReports"></div>
+        </div>
+
+        <!-- COMPLETED -->
+        <div class="page-section" id="page-completed">
+            <div class="section-label" style="margin-bottom:20px;">✅ Completed Reports <span class="count" id="completedTotalCount">0</span></div>
+            
+            <!-- Accepted/Solved Table -->
+            <div style="margin-bottom: 32px;">
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                    <span style="font-size:22px;">🎉</span>
+                    <span style="font-size:16px; font-weight:700; color:#34d399;">Accepted & Solved</span>
+                    <span class="count" id="acceptedCount" style="background:rgba(16,185,129,0.15); color:#34d399;">0</span>
+                </div>
+                <div style="background: rgba(16,185,129,0.04); border:1px solid rgba(16,185,129,0.12); border-radius:16px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="border-bottom:1px solid rgba(16,185,129,0.15);">
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Student</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Type</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Severity</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Message</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Status</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="acceptedTableBody"></tbody>
+                    </table>
+                    <div class="empty-state" id="acceptedEmpty" style="display:none; padding:30px;">
+                        <div class="empty-icon">🌟</div>
+                        <div class="empty-text">No accepted/solved reports yet</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rejected Table -->
+            <div>
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                    <span style="font-size:22px;">❌</span>
+                    <span style="font-size:16px; font-weight:700; color:#f87171;">Rejected</span>
+                    <span class="count" id="rejectedCount" style="background:rgba(239,68,68,0.15); color:#f87171;">0</span>
+                </div>
+                <div style="background: rgba(239,68,68,0.04); border:1px solid rgba(239,68,68,0.12); border-radius:16px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="border-bottom:1px solid rgba(239,68,68,0.15);">
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#f87171; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Student</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#f87171; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Type</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#f87171; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Severity</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#f87171; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Message</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#f87171; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Status</th>
+                                <th style="padding:14px 18px; text-align:left; font-size:11px; color:#f87171; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rejectedTableBody"></tbody>
+                    </table>
+                    <div class="empty-state" id="rejectedEmpty" style="display:none; padding:30px;">
+                        <div class="empty-icon">✨</div>
+                        <div class="empty-text">No rejected reports — great news!</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STUDENTS -->
+        <div class="page-section" id="page-students">
+            <div class="section-label">🎓 Registered Students <span class="count" id="studentCount">0</span></div>
+            <div class="filter-bar">
+                <input type="text" id="studentSearch" placeholder="🔍 Search student ID..." oninput="loadStudents()">
+            </div>
+            <div class="students-grid" id="studentsGrid"></div>
+        </div>
+
+    </main>
+</div>
+
+<!-- EVIDENCE LIGHTBOX -->
+<div class="evidence-lightbox" id="evidenceLightbox" onclick="closeLightbox()">
+    <button class="close-lb" onclick="closeLightbox()">✕</button>
+    <img id="lightboxImg" src="" alt="Evidence">
+</div>
+
+
+<script>
+// ══════════════════════════════════════════════════════════
+// VOICEVAULT ADMIN — LIVE STATUS MANAGEMENT
+// Staff can update status MULTIPLE times before "Done"
+// "Done" = FINAL — moves to completed table
+// ══════════════════════════════════════════════════════════
+
+const ADMIN_PASS = "STAFF123";
+const SUPABASE_URL = "https://nropyxrxbjgmpxhzsldr.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5yb3B5eHJ4YmpnbXB4aHpzbGRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2MDUwNzksImV4cCI6MjA4ODE4MTA3OX0.OIgstLDCP2fRTehcloptchKUPBXKSDGXxWRclHR40xo";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── SPLASH ──
+window.addEventListener('load', () => { setTimeout(() => document.getElementById('splash').classList.add('hidden'), 2200); });
+
+// ── CLOCK ──
+function updateClock() {
+    const now = new Date();
+    document.getElementById('liveTime').textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ── TOAST ──
+function showToast(msg, type = 'info') {
+    const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
+    const container = document.getElementById('toasts');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.classList.add('out'); setTimeout(() => toast.remove(), 400); }, 3500);
+}
+
+// ── MODAL ──
+let modalCallback = null;
+function showConfirm(icon, title, msg, onConfirm) {
+    document.getElementById('modalIcon').textContent = icon;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalMsg').textContent = msg;
+    document.getElementById('confirmModal').classList.add('visible');
+    modalCallback = onConfirm;
+    document.getElementById('modalConfirmBtn').onclick = () => {
+        const cb = modalCallback;
+        closeModal();
+        if (cb) cb();
+    };
+}
+function closeModal() { document.getElementById('confirmModal').classList.remove('visible'); modalCallback = null; }
+
+// ── LOGIN ──
+function adminLogin() {
+    const pass = document.getElementById('adminPass').value.trim();
+    if (pass === ADMIN_PASS) { document.getElementById('loginOverlay').classList.add('hidden'); showToast('Welcome to VoiceVault Admin!', 'success'); loadDashboard(); }
+    else { document.getElementById('loginErr').textContent = 'Invalid code.'; document.getElementById('adminPass').value = ''; }
+}
+function adminLogout() {
+    showConfirm('🚪', 'Logout', 'Are you sure you want to logout from VoiceVault Admin?', () => {
+        showToast('Logging out...', 'info');
+        setTimeout(() => location.reload(), 800);
+    });
+}
+
+// ── NAV ──
+function switchPage(page, btn) {
+    document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    btn.classList.add('active');
+    const titles = { dashboard: '📊 Command Center', reports: '📝 Active Reports', completed: '✅ Completed', students: '🎓 Students' };
+    const t = titles[page]; document.querySelector('.topbar h1').innerHTML = t.split(' ')[0] + ' <span>' + t.split(' ').slice(1).join(' ') + '</span>';
+    if (page === 'dashboard') loadDashboard();
+    else if (page === 'reports') loadActiveReports();
+    else if (page === 'completed') loadCompletedReports();
+    else if (page === 'students') loadStudents();
+    document.getElementById('sidebar').classList.remove('open');
+}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// ── REFRESH ──
+async function refreshAll() {
+    const btn = document.querySelector('.refresh-btn'); btn.classList.add('spinning');
+    await reloadCurrentPage();
+    setTimeout(() => btn.classList.remove('spinning'), 800);
+    showToast('Data refreshed!', 'info');
+}
+
+function reloadCurrentPage() {
+    const active = document.querySelector('.page-section.active');
+    if (active.id === 'page-dashboard') return loadDashboard();
+    else if (active.id === 'page-reports') return loadActiveReports();
+    else if (active.id === 'page-completed') return loadCompletedReports();
+    else if (active.id === 'page-students') return loadStudents();
+}
+
+
+// ══════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════
+async function loadDashboard() {
+    const { data: reports } = await db.from('reports').select('*');
+    const { data: completed } = await db.from('completed').select('*');
+
+    const pending = reports ? reports.filter(r => r.status === 'pending').length : 0;
+    const inProgress = reports ? reports.filter(r => ['accepted','rejected','solved'].includes(r.status)).length : 0;
+    const completedCount = completed ? completed.length : 0;
+    const total = (reports ? reports.length : 0) + completedCount;
+
+    animateNumber('statPending', pending);
+    animateNumber('statCompleted', completedCount);
+    animateNumber('statInProgress', inProgress);
+    animateNumber('statTotal', total);
+    document.getElementById('navPendingBadge').textContent = pending;
+    document.getElementById('pendingCount').textContent = pending;
+
+    const container = document.getElementById('dashPendingReports');
+    container.innerHTML = '';
+    const pendingReports = reports ? reports.filter(r => r.status === 'pending') : [];
+
+    if (pendingReports.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">No pending reports — all clear!</div></div>';
+        return;
+    }
+
+    pendingReports.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    for (let r of pendingReports) container.appendChild(createReportRow(r));
+}
+
+function animateNumber(elId, target) {
+    const el = document.getElementById(elId);
+    const start = parseInt(el.textContent) || 0;
+    const diff = target - start; const duration = 500; const startTime = performance.now();
+    function step(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        el.textContent = Math.round(start + diff * progress);
+        if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+
+
+// ══════════════════════════════════════════════════════════
+// ACTIVE REPORTS — WITH MULTI-STATUS BUTTONS
+// ══════════════════════════════════════════════════════════
+async function loadActiveReports() {
+    const container = document.getElementById('allReports');
+    container.innerHTML = '';
+
+    let query = db.from('reports').select('*').order('created_at', { ascending: false });
+    const typeF = document.getElementById('filterType').value;
+    const sevF = document.getElementById('filterSeverity').value;
+    const statusF = document.getElementById('filterStatus').value;
+    const search = document.getElementById('searchBox').value.trim().toLowerCase();
+    if (typeF) query = query.eq('type', typeF);
+    if (sevF) query = query.eq('severity', sevF);
+    if (statusF) query = query.eq('status', statusF);
+    const { data } = await query;
+
+    if (!data || data.length === 0) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No reports found.</div></div>'; return; }
+
+    let filtered = data;
+    if (search) filtered = data.filter(r => r.student_id.toLowerCase().includes(search) || r.message.toLowerCase().includes(search));
+
+    for (let r of filtered) container.appendChild(createReportRow(r));
+}
+
+
+// ══════════════════════════════════════════════════════════
+// CREATE REPORT ROW — MULTI-STATUS BUTTONS
+// Staff can click Accept/Reject/Solve MULTIPLE times
+// Current status is highlighted. "Done" finalizes.
+// ══════════════════════════════════════════════════════════
+function createReportRow(r) {
+    const row = document.createElement('div');
+    row.className = 'report-row';
+
+    const typeEmoji = r.type === 'Complaint' ? '🔴' : r.type === 'Suggestion' ? '🔵' : '🟢';
+    const typeClass = `tag-${r.type.toLowerCase()}`;
+    const sevClass = `tag-${r.severity.toLowerCase()}`;
+    const statusClass = `pill-${r.status}`;
+    const statusLabels = { pending: '⏳ Pending', thanks: '🙏 Thanks', ignored: '😔 Ignored', trust_lost: '⚠️ Trust Lost', accepted: '✅ Accepted', rejected: '❌ Rejected', solved: '🎉 Solved' };
+
+    const time = new Date(r.created_at);
+    const timeStr = time.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const diffDays = Math.ceil(Math.abs(new Date() - time) / (1000*60*60*24));
+
+    // Build action buttons — Staff can change status MULTIPLE times
+    let actions = '';
+    const canModify = ['pending', 'accepted', 'rejected', 'solved'].includes(r.status);
+
+    if (canModify) {
+        if (r.type === 'Complaint') {
+            actions += `<button class="action-btn btn-solve ${r.status === 'solved' ? 'active-status' : ''}" onclick="setStatus('${r.id}','solved')">🎉 Solve</button>`;
+            actions += `<button class="action-btn btn-reject ${r.status === 'rejected' ? 'active-status' : ''}" onclick="setStatus('${r.id}','rejected')">❌ Reject</button>`;
+        } else if (r.type === 'Suggestion') {
+            actions += `<button class="action-btn btn-accept ${r.status === 'accepted' ? 'active-status' : ''}" onclick="setStatus('${r.id}','accepted')">✅ Accept</button>`;
+            actions += `<button class="action-btn btn-reject ${r.status === 'rejected' ? 'active-status' : ''}" onclick="setStatus('${r.id}','rejected')">❌ Reject</button>`;
+        }
+
+        // "Done" button — only enabled if status has been changed from pending
+        const canDone = r.status !== 'pending';
+        actions += `<button class="action-btn btn-done" onclick="markDone('${r.id}')" ${canDone ? '' : 'disabled'}>✔ Done — Finalize</button>`;
+
+        if (!canDone) {
+            actions += `<span class="status-hint">⚠️ Set a status first before finalizing</span>`;
+        }
+    } else if (r.status === 'thanks') {
+        actions += `<button class="action-btn btn-done" onclick="markDone('${r.id}')">✔ Done</button>`;
+    }
+
+    // Evidence (images + videos)
+    let evidenceHtml = '';
+    let evidenceCount = 0;
+    if (r.evidence) {
+        try {
+            const items = JSON.parse(r.evidence);
+            evidenceCount = items.length;
+            evidenceHtml = '<div class="evidence-strip">';
+            for (let item of items) {
+                if (typeof item === 'string') {
+                    evidenceHtml += `<img src="${item}" onclick="event.stopPropagation(); openLightbox(this.src)"/>`;
+                } else if (item.type === 'image') {
+                    const src = item.base64 || item.url || '';
+                    if (src) evidenceHtml += `<img src="${src}" onclick="event.stopPropagation(); openLightbox(this.src)"/>`;
+                } else if (item.type === 'video' && item.url) {
+                    evidenceHtml += `<a href="${item.url}" target="_blank" style="display:inline-flex;width:80px;height:56px;border-radius:8px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.1);align-items:center;justify-content:center;text-decoration:none;font-size:24px;transition:all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.3)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">🎬</a>`;
+                } else if (item.type === 'video') {
+                    evidenceHtml += `<div style="display:inline-flex;width:80px;height:56px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);align-items:center;justify-content:center;font-size:18px;color:rgba(255,255,255,0.3);">🎬</div>`;
+                }
+            }
+            evidenceHtml += '</div>';
+        } catch(e) {}
+    }
+    const hasEvidence = evidenceCount > 0 ? `<span class="evidence-label">📎 ${evidenceCount} Evidence</span>` : '';
+
+    row.innerHTML = `
+        <div class="row-top">
+            <div class="row-icon">${typeEmoji}</div>
+            <div class="row-info">
+                <div class="row-id">🎓 ${r.student_id} ${hasEvidence}</div>
+                <div class="row-message">${escapeHtml(r.message)}</div>
+                ${evidenceHtml}
+                <div class="row-time">📅 ${timeStr} · ${diffDays} day(s) ago</div>
+            </div>
+            <div class="row-tags">
+                <span class="tag ${typeClass}">${r.type}</span>
+                <span class="tag ${sevClass}">${r.severity}</span>
+                <span class="status-pill ${statusClass}">${statusLabels[r.status] || r.status}</span>
+            </div>
+        </div>
+        <div class="row-actions">${actions}</div>
+    `;
+    return row;
+}
+
+function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+
+
+// ═════════════════════════════════════════════════════
+// SET STATUS — Can be changed MULTIPLE times
+// Student sees the update live (every 10 sec refresh)
+// ═════════════════════════════════════════════════════
+async function setStatus(id, status) {
+    // No confirmation needed — staff can change freely!
+    await db.from('reports').update({ status }).eq('id', id);
+
+    const labels = { accepted: 'Accepted', rejected: 'Rejected', solved: 'Solved' };
+    showToast(`Status → ${labels[status]} (student sees this live!)`, 'success');
+    reloadCurrentPage();
+}
+
+
+// ═════════════════════════════════════════════════════
+// MARK DONE — FINAL! Triggers DB move to completed
+// ═════════════════════════════════════════════════════
+async function markDone(id) {
+    showConfirm('✔️', 'Finalize This Report?',
+        'This is FINAL. The report will move to the Completed table. The student will see a celebration (if positive) or rejection message. This cannot be undone.',
+        async () => {
+            await db.from('reports').update({ done: true }).eq('id', id);
+            showToast('Report finalized & moved to Completed!', 'success');
+            reloadCurrentPage();
+        }
+    );
+}
+
+
+// ══════════════════════════════════════════════════════════
+// COMPLETED REPORTS — SEPARATE ACCEPTED vs REJECTED TABLES
+// ══════════════════════════════════════════════════════════
+async function loadCompletedReports() {
+    const acceptedBody = document.getElementById('acceptedTableBody');
+    const rejectedBody = document.getElementById('rejectedTableBody');
+    const acceptedEmpty = document.getElementById('acceptedEmpty');
+    const rejectedEmpty = document.getElementById('rejectedEmpty');
+    acceptedBody.innerHTML = '';
+    rejectedBody.innerHTML = '';
+
+    const { data } = await db.from('completed').select('*').order('completed_at', { ascending: false });
+
+    if (!data || data.length === 0) {
+        acceptedEmpty.style.display = 'block';
+        rejectedEmpty.style.display = 'block';
+        document.getElementById('completedTotalCount').textContent = 0;
+        document.getElementById('acceptedCount').textContent = 0;
+        document.getElementById('rejectedCount').textContent = 0;
+        return;
+    }
+
+    // Separate into accepted/solved vs rejected
+    const accepted = data.filter(r => ['accepted', 'solved', 'thanks'].includes(r.status));
+    const rejected = data.filter(r => r.status === 'rejected');
+
+    // Sort both by completed_at descending (newest first)
+    accepted.sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+    rejected.sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+
+    document.getElementById('completedTotalCount').textContent = data.length;
+    document.getElementById('acceptedCount').textContent = accepted.length;
+    document.getElementById('rejectedCount').textContent = rejected.length;
+
+    // ── ACCEPTED TABLE ──
+    if (accepted.length === 0) {
+        acceptedEmpty.style.display = 'block';
+    } else {
+        acceptedEmpty.style.display = 'none';
+        for (let r of accepted) {
+            const time = new Date(r.completed_at);
+            const timeStr = time.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const typeEmoji = r.type === 'Complaint' ? '🔴' : r.type === 'Suggestion' ? '🔵' : '🟢';
+            const statusLabels = { accepted: '✅ Accepted', solved: '🎉 Solved', thanks: '🙏 Thanks' };
+            const tr = document.createElement('tr');
+            tr.style.cssText = 'border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s ease;';
+            tr.onmouseenter = () => tr.style.background = 'rgba(16,185,129,0.06)';
+            tr.onmouseleave = () => tr.style.background = 'transparent';
+            const evBadge = r.evidence ? ' <span style="font-size:10px;background:rgba(56,189,248,0.15);color:#7dd3fc;padding:2px 6px;border-radius:5px;font-weight:700;cursor:pointer;" onclick="viewCompletedEvidence(this, \'' + r.id + '\')">📎 View</span>' : '';
+            tr.innerHTML = `
+                <td style="padding:14px 18px; font-size:13px; font-weight:600; color:var(--text-primary);">🎓 ${r.student_id}${evBadge}</td>
+                <td style="padding:14px 18px;"><span class="tag tag-${r.type.toLowerCase()}">${typeEmoji} ${r.type}</span></td>
+                <td style="padding:14px 18px;"><span class="tag tag-${r.severity.toLowerCase()}">${r.severity}</span></td>
+                <td style="padding:14px 18px; font-size:13px; color:var(--text-secondary); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.message)}</td>
+                <td style="padding:14px 18px;"><span class="status-pill pill-${r.status}">${statusLabels[r.status] || r.status}</span></td>
+                <td style="padding:14px 18px; font-size:12px; color:var(--text-muted);">📅 ${timeStr}</td>
+            `;
+            acceptedBody.appendChild(tr);
+        }
+    }
+
+    // ── REJECTED TABLE ──
+    if (rejected.length === 0) {
+        rejectedEmpty.style.display = 'block';
+    } else {
+        rejectedEmpty.style.display = 'none';
+        for (let r of rejected) {
+            const time = new Date(r.completed_at);
+            const timeStr = time.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const typeEmoji = r.type === 'Complaint' ? '🔴' : r.type === 'Suggestion' ? '🔵' : '🟢';
+            const tr = document.createElement('tr');
+            tr.style.cssText = 'border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s ease;';
+            tr.onmouseenter = () => tr.style.background = 'rgba(239,68,68,0.06)';
+            tr.onmouseleave = () => tr.style.background = 'transparent';
+            const evBadge2 = r.evidence ? ' <span style="font-size:10px;background:rgba(56,189,248,0.15);color:#7dd3fc;padding:2px 6px;border-radius:5px;font-weight:700;cursor:pointer;" onclick="viewCompletedEvidence(this, \'' + r.id + '\')">📎 View</span>' : '';
+            tr.innerHTML = `
+                <td style="padding:14px 18px; font-size:13px; font-weight:600; color:var(--text-primary);">🎓 ${r.student_id}${evBadge2}</td>
+                <td style="padding:14px 18px;"><span class="tag tag-${r.type.toLowerCase()}">${typeEmoji} ${r.type}</span></td>
+                <td style="padding:14px 18px;"><span class="tag tag-${r.severity.toLowerCase()}">${r.severity}</span></td>
+                <td style="padding:14px 18px; font-size:13px; color:var(--text-secondary); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.message)}</td>
+                <td style="padding:14px 18px;"><span class="status-pill pill-rejected">❌ Rejected</span></td>
+                <td style="padding:14px 18px; font-size:12px; color:var(--text-muted);">📅 ${timeStr}</td>
+            `;
+            rejectedBody.appendChild(tr);
+        }
+    }
+}
+
+
+// ══════════════════════════════════════════════════════════
+// STUDENTS
+// ══════════════════════════════════════════════════════════
+async function loadStudents() {
+    const container = document.getElementById('studentsGrid');
+    container.innerHTML = '';
+    const search = document.getElementById('studentSearch').value.trim().toLowerCase();
+    const { data } = await db.from('students').select('*').order('student_id');
+    if (!data) return;
+
+    let filtered = search ? data.filter(s => s.student_id.toLowerCase().includes(search)) : data;
+    document.getElementById('studentCount').textContent = filtered.length;
+
+    for (let s of filtered) {
+        const chip = document.createElement('div');
+        chip.className = 'student-chip';
+        chip.innerHTML = `<div>🎓 ${s.student_id}</div><div class="chip-status ${s.passkey ? 'has-pass' : ''}">${s.passkey ? '🔐 Password Set' : '⚪ No Password'}</div>`;
+        container.appendChild(chip);
+    }
+}
+
+
+// ── EVIDENCE LIGHTBOX ──
+function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('evidenceLightbox').classList.add('visible');
+}
+function closeLightbox() {
+    document.getElementById('evidenceLightbox').classList.remove('visible');
+    document.getElementById('lightboxImg').src = '';
+}
+// View evidence from completed reports
+async function viewCompletedEvidence(el, reportId) {
+    const { data } = await db.from('completed').select('evidence').eq('id', reportId).single();
+    if (data && data.evidence) {
+        try {
+            const items = JSON.parse(data.evidence);
+            for (let item of items) {
+                if (typeof item === 'string') { openLightbox(item); return; }
+                if (item.type === 'image' && (item.base64 || item.url)) { openLightbox(item.base64 || item.url); return; }
+                if (item.type === 'video' && item.url) { window.open(item.url, '_blank'); return; }
+            }
+        } catch(e) {}
+    }
+    showToast('No viewable evidence found', 'info');
+}
+
+// ── AUTO-REFRESH every 15 seconds ──
+setInterval(() => { reloadCurrentPage(); }, 15000);
+
+</script>
+
+<!-- GOLD FOOTER -->
+<footer class="gold-footer">
+    © 2026 VoiceVault • Ramachandra College of Engineering, Eluru • All Rights Reserved
+</footer>
+
+</body>
+</html>
